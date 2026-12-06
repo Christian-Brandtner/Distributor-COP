@@ -24,4 +24,4 @@ This document defines the hardware pin assignments, signal directions, and pull-
 | **`IGN_DRV_7`** | `GPIO 22` | Output | Cylinder 7 Ignition Driver | External 10k pull-down (Resting LOW)|
 | **`IGN_DRV_8`** | `GPIO 23` | Output | Cylinder 8 Ignition Driver | External 10k pull-down (Resting LOW)|
 
-<!--PINS.md was generated using Gemini, all information was created and checked over by myself, Christian Brandtner-->
+<!-- table was generated using Gemini, all information was created and checked over by myself, Christian Brandtner-->
