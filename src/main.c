@@ -14,6 +14,7 @@ static uint64_t sync_bitmasks[8];
 static uint64_t all_syncs_mask = 0;
 
 static volatile int current_cylinder = 0;
+// static volatile bool tach_triggered = false;
 
 // Checks which register the pin is in. Allows for modularity such as when a pin change is needed.
 static inline bool read_pin_state(gpio_num_t pin)
@@ -28,15 +29,27 @@ static inline bool read_pin_state(gpio_num_t pin)
     }
 }
 
+// static void IRAM_ATTR pulse_isr(void *arg)
+// {
+//     if (read_pin_state(TACH_PULSE_PIN))
+//     {
+//         GPIO.out_w1tc = coil_bitmasks[current_cylinder]; // rising edge
+//     }
+//     else
+//     {
+//         GPIO.out_w1ts = coil_bitmasks[current_cylinder]; // falling edge
+//     }
+// }
 static void IRAM_ATTR pulse_isr(void *arg)
 {
     if (read_pin_state(TACH_PULSE_PIN))
     {
-        GPIO.out_w1tc = coil_bitmasks[current_cylinder]; // rising edge
+        GPIO.out_w1tc = coil_bitmasks[current_cylinder]; // rising edge (let go)
     }
     else
     {
-        GPIO.out_w1ts = coil_bitmasks[current_cylinder]; // falling edge
+        GPIO.out_w1ts = coil_bitmasks[current_cylinder]; // falling edge (tapped to ground)
+        // tach_triggered = true;                           // Safely flag the main loop
     }
 }
 
@@ -51,7 +64,7 @@ static void IRAM_ATTR sync_isr(void *arg)
     }
     else
     {
-        current_cylinder = (cyl_index + 1) % NUM_CYLINDERS;
+       // eventually add predictive cycling 
     }
 }
 
@@ -99,8 +112,18 @@ void app_main(void)
         gpio_isr_handler_add(SYNC_PINS[i], sync_isr, (void *)i);
     }
 
+    // while (1)
+    // {
+    //     
+    // }
+
     while (1)
     {
-        usleep(1000000);
+        // if (tach_triggered)
+        // {
+        //     tach_triggered = false; // Reset the flag
+        //     printf("Tach grounded! Current firing cylinder: %d\n", current_cylinder);
+        // }
+        usleep(10000); // Yield briefly so FreeRTOS stays happy
     }
 }
