@@ -9,14 +9,28 @@
 static uint32_t coil_bitmasks[8];
 static uint32_t all_coils_mask = 0;
 
-static uint32_t sync_bitmasks[8];
-static uint32_t all_syncs_mask = 0;
+
+static uint64_t sync_bitmasks[8];
+static uint64_t all_syncs_mask = 0;
 
 static volatile int current_cylinder = 0;
 
+// Checks which register the pin is in. Allows for modularity such as when a pin change is needed.
+static inline bool read_pin_state(gpio_num_t pin)
+{
+    if (pin < 32)
+    {
+        return (GPIO.in & (1UL << pin)) != 0;
+    }
+    else
+    {
+        return (GPIO.in1.data & (1UL << (pin - 32))) != 0;
+    }
+}
+
 static void IRAM_ATTR pulse_isr(void *arg)
 {
-    if (GPIO.in1.data & (1UL << (TACH_PULSE_PIN - 32))) // high pins = 2nd register. pin 33 out of range for 32 bits
+    if (read_pin_state(TACH_PULSE_PIN))
     {
         GPIO.out_w1tc = coil_bitmasks[current_cylinder]; // rising edge
     }
@@ -25,24 +39,13 @@ static void IRAM_ATTR pulse_isr(void *arg)
         GPIO.out_w1ts = coil_bitmasks[current_cylinder]; // falling edge
     }
 }
+
 static void IRAM_ATTR sync_isr(void *arg)
 {
     int cyl_index = (int)arg;
-    int pin = SYNC_PINS[cyl_index];
+    gpio_num_t pin = SYNC_PINS[cyl_index];
 
-    // convert both banks into a single boolean to use
-    bool pin_state = false;
-    if (pin < 32)
-    {
-        pin_state = (GPIO.in & (1UL << pin)) != 0; // check if bank 1 pins are HIGH
-    }
-    else
-    {
-        pin_state = (GPIO.in1.data & (1UL << (pin - 32))) != 0; // check if bank 2 pins are HIGH 
-    }
-
-
-    if (pin_state)
+    if (read_pin_state(pin))
     {
         current_cylinder = cyl_index;
     }
@@ -54,7 +57,6 @@ static void IRAM_ATTR sync_isr(void *arg)
 
 void app_main(void)
 {
-
     // set the config for the pulse pin
     gpio_config_t pulse_conf = {
         .intr_type = GPIO_INTR_ANYEDGE,
@@ -66,10 +68,10 @@ void app_main(void)
 
     for (int i = 0; i < NUM_CYLINDERS; i++)
     {
-        coil_bitmasks[i] = (1 << IGN_DRV_PINS[i]);
+        coil_bitmasks[i] = (1U << IGN_DRV_PINS[i]);
         all_coils_mask |= coil_bitmasks[i]; // add each coil_out to the existing bitmask
 
-        sync_bitmasks[i] = (1 << SYNC_PINS[i]);
+        sync_bitmasks[i] = (1ULL << SYNC_PINS[i]);
         all_syncs_mask |= sync_bitmasks[i];
     }
 
