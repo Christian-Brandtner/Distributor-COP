@@ -44,11 +44,11 @@ static void IRAM_ATTR pulse_isr(void *arg)
 {
     if (read_pin_state(TACH_PULSE_PIN))
     {
-        GPIO.out_w1tc = coil_bitmasks[current_cylinder]; // rising edge (let go)
+        GPIO.out_w1tc = coil_bitmasks[current_cylinder];
     }
     else
     {
-        GPIO.out_w1ts = coil_bitmasks[current_cylinder]; // falling edge (tapped to ground)
+        GPIO.out_w1ts = coil_bitmasks[current_cylinder]; 
         // tach_triggered = true;                           // Safely flag the main loop
     }
 }
