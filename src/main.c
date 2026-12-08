@@ -124,6 +124,6 @@ void app_main(void)
         //     tach_triggered = false; // Reset the flag
         //     printf("Tach grounded! Current firing cylinder: %d\n", current_cylinder);
         // }
-        usleep(10000); // Yield briefly so FreeRTOS stays happy
+        usleep(10000); 
     }
 }
